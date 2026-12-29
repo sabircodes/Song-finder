@@ -48,4 +48,25 @@ Same song, with `FAN_OUT = 5`:
 
 Two separate runs gave identical fingerprints.
 
+### Day 4: first matching test, in memory
+
+140 random 5-second clips, 20 from each of 7 songs. The clips were cut from the same files that were stored, with no added noise, so this is the easiest possible test.
+
+| Measure | Result |
+|---|---|
+| Right song found | 140 of 140 |
+| Fewest votes for a right answer | 10 |
+| Most votes when the clip's song was left out of the index | 5 |
+
+### Day 4: adding a minimum number of votes
+
+`MIN_VOTES = 7`, chosen because lucky matches reached 5 votes and the weakest right answer had 10. Checked on 140 new random clips, made the same way:
+
+| Test | Result |
+|---|---|
+| Song is stored | 140 of 140 named correctly |
+| Song is not stored | 140 of 140 gave "no match" |
+
+Still clean clips with no noise. Check the minimum again on day 7.
+
 ## Ideas
