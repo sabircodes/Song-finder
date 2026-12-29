@@ -1,0 +1,45 @@
+# Development only: the password is not secret and ports are open to this computer only.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: song
+      POSTGRES_PASSWORD: song
+      POSTGRES_DB: song
+    ports: ["127.0.0.1:5433:5432"]
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./backend/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U song"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app --reload-dir engine
+    environment: &env
+      DATABASE_URL: postgresql://song:song@db:5432/song
+      REDIS_URL: redis://redis:6379
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["./backend:/code"]
+    depends_on: &deps
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: ./backend
+    command: sh -c 'rq worker songs --url "$$REDIS_URL"'
+    environment: *env
+    volumes: ["./backend:/code"]
+    depends_on: *deps
+
+volumes:
+  db_data:

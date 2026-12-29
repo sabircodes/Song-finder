@@ -1,0 +1,13 @@
+# Song processing
+numpy
+scipy
+matplotlib
+soundfile
+
+# API, database and queue
+fastapi
+uvicorn[standard]
+python-multipart
+psycopg[binary]
+redis
+rq
