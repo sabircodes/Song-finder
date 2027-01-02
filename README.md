@@ -50,7 +50,7 @@ docker compose up --build
 
 Open http://localhost:8080. The API's own test page is at http://localhost:8000/docs.
 
-The library starts empty, so add a song (MP3, WAV, FLAC or OGG):
+The library starts empty. Open http://localhost:8080/#admin to add a song (MP3, WAV, FLAC or OGG). The admin key on your own computer is `dev-admin-key`. Or use the command line:
 
 ```
 curl -H "X-Admin-Key: dev-admin-key" -F "file=@song.mp3" -F "title=My song" -F "artist=Me" -F "license=CC BY" http://localhost:8000/songs
