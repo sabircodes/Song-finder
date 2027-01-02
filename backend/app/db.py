@@ -46,6 +46,15 @@ def get_title(conn, song_id):
     return conn.execute("SELECT title FROM songs WHERE id = %s", (song_id,)).fetchone()[0]
 
 
+def get_song(conn, song_id):
+    """Return the details shown to the user, as a dictionary."""
+    names = ("id", "title", "artist", "license", "source_url")
+    row = conn.execute(
+        "SELECT id, title, artist, license, source_url FROM songs WHERE id = %s", (song_id,)
+    ).fetchone()
+    return dict(zip(names, row))
+
+
 def get_song_ids(conn):
     """Return {checksum: song_id} for every song that is ready."""
     return dict(conn.execute("SELECT checksum, id FROM songs WHERE status = 'ready'"))

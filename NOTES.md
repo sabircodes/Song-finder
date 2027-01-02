@@ -26,6 +26,13 @@
 - **Why:** the address used `localhost`. The likely cause is that Windows tries the IPv6 address first, but Docker only listens on the IPv4 address `127.0.0.1`, so it waits before falling back.
 - **Fix:** changed `localhost` to `127.0.0.1` in `app/config.py`. Connecting went from 2.1 seconds to 0.02 seconds.
 
+### Day 8: a silent clip was named as a song
+
+- **What broke:** `POST /recognize` answered a completely silent clip with a song and 100 votes, and took 5.5 seconds.
+- **Why:** in silence every point is equally loud, so every point counted as "the loudest nearby". That made 54,378 peaks. `MAX_DROP_DB` did not help, because it only compares points with the loudest point in the same clip.
+- **Fix:** added `SILENCE_DB = -90` in `engine/peaks.py`, so a peak must also be louder than a fixed level. Silence now gives 0 peaks and "no match" in about 0.1 seconds. Only 6 of 1,022 songs lose a few peaks, so the stored songs were not reloaded.
+- **Lesson:** test strange inputs, such as silence, and not just normal ones.
+
 ## Measurements
 
 ### Day 2: peaks per second
@@ -119,5 +126,19 @@ These times leave out reading the audio file and sending it over the internet. A
 
 - Songs that are not stored got at most 6 lucky votes, so the minimum of 7 still holds, but only just.
 - The clips were cut from the same files that were stored. Real phone recordings are not tested yet and will be harder.
+
+### Day 8: `POST /recognize`
+
+Random 5-second WAV clips sent to the running API, 1,000 songs stored, on my laptop. Two runs:
+
+| Measure | Run 1 | Run 2 |
+|---|---|---|
+| Stored song named correctly | 100 of 100 | 100 of 100 |
+| Not stored: "no match" | 50 of 50 | 50 of 50 |
+| Whole request, middle | 112 ms | 103 ms |
+| Whole request, 95th percentile | 215 ms | 122 ms |
+
+- The same clip as WAV, WebM, M4A, MP3 and OGG gave the same song and position.
+- The position can be wrong when a song repeats itself. In run 2, 2 of 100 clips named the right song but a different place in it (up to 18.8 seconds off).
 
 ## Ideas

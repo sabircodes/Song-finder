@@ -7,17 +7,11 @@ Usage: python step4_match.py music/song2.mp3 60    (5 seconds, starting at secon
 import sys
 from pathlib import Path
 
-from engine.audio import OVERLAP, SAMPLE_RATE, WINDOW, load_audio, make_spectrogram
-from engine.fingerprint import make_fingerprints
+from app.audio import fingerprint_audio
+from engine.audio import OVERLAP, SAMPLE_RATE, WINDOW, load_audio
 from engine.matcher import best_match, build_index, find_match
-from engine.peaks import find_peaks
 
 CLIP_SECONDS = 5
-
-
-def fingerprint_audio(audio):
-    _, _, loudness = make_spectrogram(audio)
-    return make_fingerprints(find_peaks(loudness))
 
 
 def main():
