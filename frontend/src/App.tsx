@@ -115,6 +115,9 @@ export default function App() {
           ))}
           .
         </p>
+        <p>
+          <a href="#admin">Add songs (admin only)</a>
+        </p>
       </footer>
     </main>
   )
