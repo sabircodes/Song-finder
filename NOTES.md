@@ -20,6 +20,12 @@
 - **Why:** I wrote `peak = sorted(peaks)`, but the loops used `peaks`. `sorted()` returns a new list and leaves the original alone, so the loops were still going through unsorted peaks.
 - **Fix:** changed it to `peaks = sorted(peaks)`. A small test with peaks deliberately out of order showed the problem.
 
+### Day 5: connecting to PostgreSQL took 2 seconds
+
+- **What broke:** nothing failed, but every script waited about 2 seconds before its first query.
+- **Why:** the address used `localhost`. The likely cause is that Windows tries the IPv6 address first, but Docker only listens on the IPv4 address `127.0.0.1`, so it waits before falling back.
+- **Fix:** changed `localhost` to `127.0.0.1` in `app/config.py`. Connecting went from 2.1 seconds to 0.02 seconds.
+
 ## Measurements
 
 ### Day 2: peaks per second
@@ -68,5 +74,19 @@ Two separate runs gave identical fingerprints.
 | Song is not stored | 140 of 140 gave "no match" |
 
 Still clean clips with no noise. Check the minimum again on day 7.
+
+### Day 5: PostgreSQL
+
+7 songs, 213,239 fingerprints, on my laptop:
+
+| Measure | Result |
+|---|---|
+| Same answer as the in-memory version | 140 of 140 random clean clips |
+| Lookup and voting, middle value | 6.4 ms |
+| Lookup and voting, 95th percentile | 8.9 ms |
+| Loading all 7 songs | 21 seconds |
+| Rows left behind after a crash halfway through saving | 0 |
+
+Times do not include turning the clip into fingerprints. `EXPLAIN ANALYZE` shows `Bitmap Index Scan on idx_fingerprints_hash`, so the index is used.
 
 ## Ideas
