@@ -45,7 +45,7 @@
 - **Likely cause:** echo, a small speaker and noise spoil many fingerprints, and there were too few to begin with. I had no recording to check, so I added a simulated phone in a room to `tests/accuracy.py`. With +10 dB noise, only 79% of clips were found.
 - **Fix:** `NEIGHBORHOOD` from 20 to 15 (more peaks) and `FAN_OUT` from 5 to 10 (more pairs). That also brings more lucky votes, so `MIN_VOTES` went from 7 to 15.
 - **Cost:** 3.4 times more fingerprints, and a slower search.
-- **Still to do:** repeat the test with a real phone.
+- **Result:** not solved. Songs played on a real speaker still often fail. One possible cause, not proven: Bluetooth earbuds were connected, and their microphone filters out music.
 
 ## Measurements
 
