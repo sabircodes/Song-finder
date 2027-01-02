@@ -89,4 +89,35 @@ Still clean clips with no noise. Check the minimum again on day 7.
 
 Times do not include turning the clip into fingerprints. `EXPLAIN ANALYZE` shows `Bitmap Index Scan on idx_fingerprints_hash`, so the index is used.
 
+### Day 6: search time at 100 and 1,000 songs
+
+200 random 5-second clips at each size, on my laptop. The library is 7 full songs plus random 30-second clips from the Free Music Archive (`fma_small`).
+
+| Measure | 100 songs | 1,000 songs |
+|---|---|---|
+| Fingerprints stored | 524,200 | 3,444,523 |
+| Data + indexes | 22 + 20 MB | 146 + 98 MB |
+| Lookup and voting, middle | 3.3 ms | 10.0 ms |
+| Lookup and voting, 95th percentile | 4.7 ms | 29.4 ms |
+| With fingerprinting the clip, middle | 6.4 ms | 14.2 ms |
+| With fingerprinting the clip, 95th percentile | 9.2 ms | 33.3 ms |
+
+These times leave out reading the audio file and sending it over the internet. At 1,000 songs, `EXPLAIN ANALYZE` still shows the index being used.
+
+### Day 7: accuracy with noise
+
+1,000 songs stored, `MIN_VOTES = 7`. 200 random 5-second clips from stored songs, and 50 clips from songs that are not stored. White noise was added by the computer. At +10 dB the music is louder than the noise, at 0 dB they are equally strong.
+
+| Music vs noise | Right song | Wrong song | No match | Not stored: "no match" |
+|---|---|---|---|---|
+| No noise | 100.0% | 0.0% | 0.0% | 50 of 50 |
+| +10 dB | 90.5% | 0.5% | 9.0% | 50 of 50 |
+| +5 dB | 78.5% | 0.0% | 21.5% | 50 of 50 |
+| 0 dB | 46.5% | 0.5% | 53.0% | 50 of 50 |
+| -5 dB | 17.5% | 0.0% | 82.5% | 50 of 50 |
+| -10 dB | 1.0% | 0.0% | 99.0% | 50 of 50 |
+
+- Songs that are not stored got at most 6 lucky votes, so the minimum of 7 still holds, but only just.
+- The clips were cut from the same files that were stored. Real phone recordings are not tested yet and will be harder.
+
 ## Ideas
