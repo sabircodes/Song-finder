@@ -26,6 +26,13 @@
 - **Why:** the address used `localhost`. The likely cause is that Windows tries the IPv6 address first, but Docker only listens on the IPv4 address `127.0.0.1`, so it waits before falling back.
 - **Fix:** changed `localhost` to `127.0.0.1` in `app/config.py`. Connecting went from 2.1 seconds to 0.02 seconds.
 
+### Day 8: a silent clip was named as a song
+
+- **What broke:** `POST /recognize` answered a completely silent clip with a song and 100 votes, and took 5.5 seconds.
+- **Why:** in silence every point is equally loud, so every point counted as "the loudest nearby". That made 54,378 peaks. `MAX_DROP_DB` did not help, because it only compares points with the loudest point in the same clip.
+- **Fix:** added `SILENCE_DB = -90` in `engine/peaks.py`, so a peak must also be louder than a fixed level. Silence now gives 0 peaks and "no match" in about 0.1 seconds. Only 6 of 1,022 songs lose a few peaks, so the stored songs were not reloaded.
+- **Lesson:** test strange inputs, such as silence, and not just normal ones.
+
 ## Measurements
 
 ### Day 2: peaks per second
@@ -88,5 +95,50 @@ Still clean clips with no noise. Check the minimum again on day 7.
 | Rows left behind after a crash halfway through saving | 0 |
 
 Times do not include turning the clip into fingerprints. `EXPLAIN ANALYZE` shows `Bitmap Index Scan on idx_fingerprints_hash`, so the index is used.
+
+### Day 6: search time at 100 and 1,000 songs
+
+200 random 5-second clips at each size, on my laptop. The library is 7 full songs plus random 30-second clips from the Free Music Archive (`fma_small`).
+
+| Measure | 100 songs | 1,000 songs |
+|---|---|---|
+| Fingerprints stored | 524,200 | 3,444,523 |
+| Data + indexes | 22 + 20 MB | 146 + 98 MB |
+| Lookup and voting, middle | 3.3 ms | 10.0 ms |
+| Lookup and voting, 95th percentile | 4.7 ms | 29.4 ms |
+| With fingerprinting the clip, middle | 6.4 ms | 14.2 ms |
+| With fingerprinting the clip, 95th percentile | 9.2 ms | 33.3 ms |
+
+These times leave out reading the audio file and sending it over the internet. At 1,000 songs, `EXPLAIN ANALYZE` still shows the index being used.
+
+### Day 7: accuracy with noise
+
+1,000 songs stored, `MIN_VOTES = 7`. 200 random 5-second clips from stored songs, and 50 clips from songs that are not stored. White noise was added by the computer. At +10 dB the music is louder than the noise, at 0 dB they are equally strong.
+
+| Music vs noise | Right song | Wrong song | No match | Not stored: "no match" |
+|---|---|---|---|---|
+| No noise | 100.0% | 0.0% | 0.0% | 50 of 50 |
+| +10 dB | 90.5% | 0.5% | 9.0% | 50 of 50 |
+| +5 dB | 78.5% | 0.0% | 21.5% | 50 of 50 |
+| 0 dB | 46.5% | 0.5% | 53.0% | 50 of 50 |
+| -5 dB | 17.5% | 0.0% | 82.5% | 50 of 50 |
+| -10 dB | 1.0% | 0.0% | 99.0% | 50 of 50 |
+
+- Songs that are not stored got at most 6 lucky votes, so the minimum of 7 still holds, but only just.
+- The clips were cut from the same files that were stored. Real phone recordings are not tested yet and will be harder.
+
+### Day 8: `POST /recognize`
+
+Random 5-second WAV clips sent to the running API, 1,000 songs stored, on my laptop. Two runs:
+
+| Measure | Run 1 | Run 2 |
+|---|---|---|
+| Stored song named correctly | 100 of 100 | 100 of 100 |
+| Not stored: "no match" | 50 of 50 | 50 of 50 |
+| Whole request, middle | 112 ms | 103 ms |
+| Whole request, 95th percentile | 215 ms | 122 ms |
+
+- The same clip as WAV, WebM, M4A, MP3 and OGG gave the same song and position.
+- The position can be wrong when a song repeats itself. In run 2, 2 of 100 clips named the right song but a different place in it (up to 18.8 seconds off).
 
 ## Ideas

@@ -1,4 +1,4 @@
-"""API entry point. For now it only reports whether each part is running."""
+"""API entry point: starts the app and connects the routes."""
 
 import psycopg
 from fastapi import FastAPI
@@ -6,8 +6,11 @@ from redis import Redis
 from rq import Worker
 
 from app.config import DATABASE_URL, REDIS_URL
+from app.routes import recognize, songs
 
 app = FastAPI(title="Song Finder")
+app.include_router(recognize.router)
+app.include_router(songs.router)
 
 
 def database_ok():

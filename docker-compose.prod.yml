@@ -1,0 +1,33 @@
+# Changes for a real server. Needs a .env file, see DEPLOY.md. Start it with:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    ports: !reset []  # only the other containers can reach it
+    restart: unless-stopped
+
+  redis:
+    restart: unless-stopped
+
+  api:
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips "*"
+    environment: &env
+      DATABASE_URL: postgresql://song:${DB_PASSWORD}@db:5432/song
+      ADMIN_KEY: ${ADMIN_KEY:?Set ADMIN_KEY in .env}
+    ports: !reset []
+    volumes: !override ["uploads:/code/uploads"]  # use the code inside the image
+    restart: unless-stopped
+
+  worker:
+    environment: *env
+    volumes: !override ["uploads:/code/uploads"]
+
+  web:
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env}
+    ports: !override ["80:80", "443:443"]
+    restart: unless-stopped
+
+volumes:
+  uploads:
