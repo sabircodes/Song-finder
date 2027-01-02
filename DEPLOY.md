@@ -1,11 +1,20 @@
 # Put Song Finder online
 
-You need a small Linux server with Docker, and a domain name. Browsers only allow the microphone on HTTPS pages, and HTTPS needs a domain. Caddy gets the certificate by itself.
+Right now the app only runs on your own computer. To let other people use it, it must run on a computer that is always on and connected to the internet.
+
+**You need two things**
+
+| What | In simple words |
+|---|---|
+| A small **Linux server** with Docker | A computer you rent, which never sleeps |
+| A **domain name** | An easy address, such as `songs.example.com` |
+
+**Why a domain?** Browsers only allow the microphone on safe pages, the ones that start with `https://`. A tool called Caddy makes the page safe by itself, but it needs a domain to do that.
 
 ## 1. Prepare
 
-1. In your domain settings, add an `A` record that points to the server's IP address.
-2. Open ports 80 and 443 in the server's firewall.
+1. In your domain settings, add an `A` record with the server's IP address. This tells the internet which computer your address belongs to.
+2. Open ports 80 and 443 in the server's firewall. These are the doors that web pages use.
 
 ## 2. Start the app on the server
 

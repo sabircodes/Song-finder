@@ -10,12 +10,16 @@ Names a song from 5 seconds of sound, and shows why it matched. The recognition 
 
 ## How it works
 
-1. **Spectrogram:** turn the sound into a picture of which pitches are loud at each moment.
-2. **Peaks:** keep only the loudest points, because they usually survive noise.
-3. **Fingerprints:** join each peak to a few later ones. Two pitches and the time between them become one whole number.
-4. **Lookup:** find the same numbers in PostgreSQL, using an index.
-5. **Vote:** every match votes for a song and a position. In the right song, many votes agree.
-6. **Decide:** the song with the most votes wins. With fewer than 15 votes, the answer is "no match".
+It works like a detective comparing fingerprints. Every song in the library has its own set. The app makes fingerprints for your clip in the same way, and looks for the song they belong to.
+
+1. **Make a picture of the sound (spectrogram).** A Fourier transform finds which notes are playing at each moment and how loud they are.
+2. **Keep only the loudest dots (peaks).** They are like mountain tops: noise changes the small hills, but usually not the tops.
+3. **Join the dots in pairs (fingerprints).** Two notes and the wait between them are squeezed into one number. One note is in thousands of songs, but an exact pair is much rarer.
+4. **Look up the numbers.** PostgreSQL uses an index, like the one at the back of a book, so it does not read everything.
+5. **Vote.** Each match votes for a song and a place in it. In the right song, many votes agree on the same place.
+6. **Decide.** The song with the most votes wins. With fewer than 15 votes, the answer is "no match".
+
+A song is found straight away, because you are waiting for it. Adding a song is bigger work, so it goes on a list (the queue) and a worker does it in the background.
 
 ```
 Find a song:  browser -> Caddy -> FastAPI -> PostgreSQL -> answer
@@ -25,6 +29,8 @@ Add a song:   admin   -> Caddy -> FastAPI -> Redis queue -> worker -> PostgreSQL
 ## Results
 
 Measured on a laptop with 1,000 songs (11.8 million fingerprints): 7 full songs and 993 clips of 30 seconds.
+
+"dB" says how much louder the music is than the noise. +10 is a little noise, 0 is equally loud, and -10 is mostly noise.
 
 | Music vs noise | Right song | Wrong song | No match |
 |---|---|---|---|
@@ -89,7 +95,7 @@ Run these from `backend` with the same Python.
 | `backend/tests` | Tests and measurements |
 | `frontend` | The React page |
 
-Bugs, decisions and every measurement are in [NOTES.md](NOTES.md).
+Bugs, decisions and every measurement are in [NOTES_BUGS.md](NOTES_BUGS.md).
 
 ## Limits
 
