@@ -28,6 +28,7 @@ services:
     environment: &env
       DATABASE_URL: postgresql://song:song@db:5432/song
       REDIS_URL: redis://redis:6379
+      ADMIN_KEY: dev-admin-key
     ports: ["127.0.0.1:8000:8000"]
     volumes: ["./backend:/code"]
     depends_on: &deps
@@ -36,8 +37,11 @@ services:
 
   worker:
     build: ./backend
-    command: sh -c 'rq worker songs --url "$$REDIS_URL"'
+    # An idle worker wakes up every 30 seconds (worker-ttl minus 15) to look for jobs that were
+    # left unfinished by a crashed worker. The default is almost 7 minutes.
+    command: sh -c 'rq worker songs --url "$$REDIS_URL" --worker-ttl 45 --maintenance-interval 30'
     environment: *env
+    restart: unless-stopped
     volumes: ["./backend:/code"]
     depends_on: *deps
 
