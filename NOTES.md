@@ -33,6 +33,20 @@
 - **Fix:** added `SILENCE_DB = -90` in `engine/peaks.py`, so a peak must also be louder than a fixed level. Silence now gives 0 peaks and "no match" in about 0.1 seconds. Only 6 of 1,022 songs lose a few peaks, so the stored songs were not reloaded.
 - **Lesson:** test strange inputs, such as silence, and not just normal ones.
 
+### Queue: a crashed job was not picked up again
+
+- **What broke:** I killed the worker while it saved a song and started it again. Nothing was half-saved, but the retry had still not happened after more than 6 minutes.
+- **Why:** the queue only looks for unfinished jobs between two waits for new work, and an idle worker waits up to 405 seconds.
+- **Fix:** start the worker with `--worker-ttl 45 --maintenance-interval 30`, so it checks every 30 seconds. The retry then came 93 seconds after the restart. Most of that is the time the queue waits before it decides that a worker is really gone.
+
+### Phone playback gave "no match"
+
+- **What broke:** I played a stored song on my phone next to the laptop, and the app said "no match".
+- **Likely cause:** echo, a small speaker and noise spoil many fingerprints, and there were too few to begin with. I had no recording to check, so I added a simulated phone in a room to `tests/accuracy.py`. With +10 dB noise, only 79% of clips were found.
+- **Fix:** `NEIGHBORHOOD` from 20 to 15 (more peaks) and `FAN_OUT` from 5 to 10 (more pairs). That also brings more lucky votes, so `MIN_VOTES` went from 7 to 15.
+- **Cost:** 3.4 times more fingerprints, and a slower search.
+- **Still to do:** repeat the test with a real phone.
+
 ## Measurements
 
 ### Day 2: peaks per second
@@ -140,5 +154,49 @@ Random 5-second WAV clips sent to the running API, 1,000 songs stored, on my lap
 
 - The same clip as WAV, WebM, M4A, MP3 and OGG gave the same song and position.
 - The position can be wrong when a song repeats itself. In run 2, 2 of 100 clips named the right song but a different place in it (up to 18.8 seconds off).
+
+### Queue: killing the worker in the middle of saving
+
+`python -m tests.crash`, one song that was not stored before:
+
+| Moment | Fingerprints stored |
+|---|---|
+| After killing the worker | 0 |
+| After the automatic retry | 3,530, exactly the expected number |
+
+### Accuracy after the silence fix
+
+Ran `tests/accuracy.py` again with `SILENCE_DB` in place. Every percentage is the same as on day 7.
+
+### Limits
+
+- The 11th clip in a minute gets a 429. Sending a made-up address in `X-Forwarded-For` does not get around it.
+- With Redis stopped, finding a song still works, but took 8 seconds instead of about 0.1.
+
+### New engine settings for phone recordings
+
+1,000 songs, 200 clips from stored songs, same random clips before and after. "Phone" is simulated: less bass and an echo as strong as the music.
+
+| Test | Right before | Right after | Right after, other clips |
+|---|---|---|---|
+| No noise | 100.0% | 100.0% | 99.5% |
+| +10 dB | 91.0% | 97.0% | 92.0% |
+| +5 dB | 74.5% | 83.0% | 79.0% |
+| 0 dB | 51.5% | 59.0% | 60.0% |
+| -5 dB | 16.5% | 21.0% | 24.5% |
+| -10 dB | 0.5% | 1.5% | 2.5% |
+| Phone | 95.0% | 99.0% | 95.0% |
+| Phone, +10 dB | 79.0% | 91.5% | 88.5% |
+
+| Measure | Before | After |
+|---|---|---|
+| Peaks per second (one song) | 24.2 | 41.9 |
+| Fingerprints stored | 3,444,523 | 11,767,536 |
+| Data + indexes | 146 + 98 MB | 497 + 217 MB |
+| Lookup and voting, middle | 10.0 ms | 55.6 ms |
+| Lookup and voting, 95th percentile | 29.4 ms | 98.2 ms |
+| Whole request, middle | about 105 ms | 162 ms |
+
+Choosing the minimum: 1,200 clips from the 50 songs that are not stored, half of them with the phone effect. At 15 votes, 4 clips got a wrong name (0.3%). At 20 votes, none did, but the phone test with noise lost about 4 more points.
 
 ## Ideas

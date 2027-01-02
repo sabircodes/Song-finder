@@ -39,3 +39,17 @@ export async function recognize(clip: Blob): Promise<Result> {
 export async function getSongs(): Promise<Song[]> {
   return read(await fetch('/api/songs'))
 }
+
+type SongStatus = 'pending' | 'ready' | 'failed'
+
+export async function addSong(
+  form: FormData,
+  adminKey: string,
+): Promise<{ status: SongStatus; job_id: string | null }> {
+  const headers = { 'X-Admin-Key': adminKey }
+  return read(await fetch('/api/songs', { method: 'POST', body: form, headers }))
+}
+
+export async function getJob(id: string): Promise<{ song: SongStatus }> {
+  return read(await fetch(`/api/jobs/${id}`))
+}

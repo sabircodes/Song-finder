@@ -2,6 +2,7 @@
 
 Usage: python step6_load.py 100
        python step6_load.py 1000
+       python step6_load.py 1000 --again    (redo the saved songs too, needed after changing the engine)
 """
 
 import csv
@@ -29,9 +30,10 @@ def read_song(path):
 
 
 def main():
-    if len(sys.argv) != 2:
+    args = [a for a in sys.argv[1:] if a != "--again"]
+    if len(args) != 1:
         sys.exit(__doc__)
-    target = int(sys.argv[1])
+    target = int(args[0])
 
     with open("music/fma_tracks.csv", encoding="utf-8", newline="") as file:
         details = {int(row["track_id"]): row for row in csv.DictReader(file)}
@@ -42,6 +44,15 @@ def main():
         conn.commit()
         paths = sorted(Path("music/fma").glob("*.mp3"))
         skipped = []
+        if "--again" in sys.argv:
+            # Redo every song we have a file for. Songs added on the web page have to be added again there.
+            every_path = [*sorted(Path("music").glob("*.mp3")), *paths]
+            old = [p for p in every_path if hashlib.sha256(p.read_bytes()).hexdigest() in known]
+            ids = db.get_song_ids(conn)
+            for _, checksum, fingerprints in pool.map(read_song, old, chunksize=4):
+                db.save_fingerprints(conn, ids[checksum], fingerprints)
+                conn.commit()
+            print(f"Redid {len(old)} of {len(known)} saved songs")
         # small groups, so we stop soon after reaching the target
         for start in range(0, len(paths), 24):
             if len(known) >= target:
