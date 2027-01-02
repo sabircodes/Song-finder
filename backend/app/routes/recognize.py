@@ -1,9 +1,10 @@
 """POST /recognize: audio clip in, song out."""
 
-from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 
 from app import db
 from app.audio import BadClip, fingerprint_audio, read_clip
+from app.limits import limit_clips
 from engine.audio import OVERLAP, SAMPLE_RATE, WINDOW
 from engine.matcher import MIN_VOTES, best_match, find_match
 
@@ -29,7 +30,7 @@ def points_in_song(fingerprints, index, song_id, difference):
 
 # "def", not "async def": FastAPI then runs it in a separate thread,
 # so one slow clip doesn't freeze the API for everyone else.
-@router.post("/recognize")
+@router.post("/recognize", dependencies=[Depends(limit_clips)])
 def recognize(clip: UploadFile):
     data = clip.file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
