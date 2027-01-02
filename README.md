@@ -15,7 +15,7 @@ Names a song from 5 seconds of sound, and shows why it matched. The recognition 
 3. **Fingerprints:** join each peak to a few later ones. Two pitches and the time between them become one whole number.
 4. **Lookup:** find the same numbers in PostgreSQL, using an index.
 5. **Vote:** every match votes for a song and a position. In the right song, many votes agree.
-6. **Decide:** the song with the most votes wins. With fewer than 7 votes, the answer is "no match".
+6. **Decide:** the song with the most votes wins. With fewer than 15 votes, the answer is "no match".
 
 ```
 Find a song:  browser -> Caddy -> FastAPI -> PostgreSQL -> answer
@@ -24,21 +24,23 @@ Add a song:   admin   -> Caddy -> FastAPI -> Redis queue -> worker -> PostgreSQL
 
 ## Results
 
-Measured on a laptop with 1,000 songs (3.4 million fingerprints): 7 full songs and 993 clips of 30 seconds.
+Measured on a laptop with 1,000 songs (11.8 million fingerprints): 7 full songs and 993 clips of 30 seconds.
 
 | Music vs noise | Right song | Wrong song | No match |
 |---|---|---|---|
 | No noise | 100.0% | 0.0% | 0.0% |
-| +10 dB | 90.5% | 0.5% | 9.0% |
-| +5 dB | 78.5% | 0.0% | 21.5% |
-| 0 dB (equally strong) | 46.5% | 0.5% | 53.0% |
-| -5 dB | 17.5% | 0.0% | 82.5% |
-| -10 dB | 1.0% | 0.0% | 99.0% |
+| +10 dB | 97.0% | 0.0% | 3.0% |
+| +5 dB | 83.0% | 0.0% | 17.0% |
+| 0 dB (equally strong) | 59.0% | 0.0% | 41.0% |
+| -5 dB | 21.0% | 0.0% | 79.0% |
+| -10 dB | 1.5% | 0.0% | 98.5% |
+| Simulated phone in a room | 99.0% | 0.0% | 1.0% |
+| Simulated phone in a room, +10 dB | 91.5% | 0.0% | 8.5% |
 
-- 200 random 5-second clips from stored songs at each level. Another 50 clips from songs that are not stored gave "no match" every time.
-- Database lookup and voting: 10.0 ms in the middle, 29.4 ms at the 95th percentile.
+- 200 random 5-second clips from stored songs at each level. Of 1,200 clips from 50 songs that are not stored, 4 were wrongly named (0.3%).
+- Database lookup and voting: 55.6 ms in the middle, 98.2 ms at the 95th percentile. The whole request takes about 0.16 seconds.
 
-**What this does not show:** the clips were cut from the same files that are stored, and the noise is computer-made white noise. Recordings made with a phone in a real room have not been measured yet and will be harder.
+**What this does not show:** the clips were cut from the same files that are stored. The noise and the phone-in-a-room effect (less bass and a strong echo) are made by the computer. Recordings made with a phone in a real room have not been measured yet and will be harder.
 
 ## Run it
 
