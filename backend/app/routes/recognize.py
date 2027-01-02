@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, UploadFile
 from app import db
 from app.audio import BadClip, fingerprint_audio, read_clip
 from engine.audio import OVERLAP, SAMPLE_RATE, WINDOW
-from engine.matcher import best_match
+from engine.matcher import MIN_VOTES, best_match, find_match
 
 MAX_BYTES = 5 * 1024 * 1024
 STEP_SECONDS = (WINDOW - OVERLAP) / SAMPLE_RATE  # one time step, about 46 ms
@@ -13,14 +13,18 @@ STEP_SECONDS = (WINDOW - OVERLAP) / SAMPLE_RATE  # one time step, about 46 ms
 router = APIRouter()
 
 
-def matching_points(fingerprints, index, song_id, difference):
-    """Return [clip second, song second] for every fingerprint that voted for the winner."""
-    return [
-        [round(clip_t * STEP_SECONDS, 2), round(song_t * STEP_SECONDS, 2)]
-        for hash_value, clip_t in fingerprints
-        for found_id, song_t in index.get(hash_value, [])
-        if found_id == song_id and song_t - clip_t == difference
-    ]
+def points_in_song(fingerprints, index, song_id, difference):
+    """Return two lists of [clip second, song second] for the winning song.
+
+    First the matches that voted for the winning position, then the ones that point elsewhere.
+    """
+    agree, other = [], []
+    for hash_value, clip_t in fingerprints:
+        for found_id, song_t in index.get(hash_value, []):
+            if found_id == song_id:
+                point = [round(clip_t * STEP_SECONDS, 2), round(song_t * STEP_SECONDS, 2)]
+                (agree if song_t - clip_t == difference else other).append(point)
+    return agree, other
 
 
 # "def", not "async def": FastAPI then runs it in a separate thread,
@@ -39,13 +43,18 @@ def recognize(clip: UploadFile):
         index = db.load_index(conn, [hash_value for hash_value, _ in fingerprints])
         match = best_match(fingerprints, index)
         if match is None:
-            return {"song": None}
+            closest = find_match(fingerprints, index)
+            score = closest[0][1] if closest else 0
+            return {"song": None, "score": score, "votes_needed": MIN_VOTES}
         (song_id, difference), votes = match
         song = db.get_song(conn, song_id)
 
+    agree, other = points_in_song(fingerprints, index, song_id, difference)
     return {
         "song": song,
         "score": votes,
+        "votes_needed": MIN_VOTES,
         "position_seconds": round(difference * STEP_SECONDS, 1),
-        "matching_points": matching_points(fingerprints, index, song_id, difference),
+        "matching_points": agree,
+        "other_points": other,
     }
