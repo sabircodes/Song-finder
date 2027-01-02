@@ -13,3 +13,5 @@ CLAUDE.md
 SCOPE.md
 SETUP.md
 backend/*.png
+uploads/
+!frontend/public/samples/*.mp3

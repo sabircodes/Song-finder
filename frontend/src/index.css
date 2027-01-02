@@ -1,10 +1,303 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f9f9f9, #0b0b0b);
+  --surface: light-dark(#ffffff, #191919);
+  --ink: light-dark(#191919, #efefef);
+  --ink-soft: light-dark(#666666, #9c9c9c);
+  --line: light-dark(#e7e7e7, #303030);
+  --axis: light-dark(#c2c2c2, #474747);
+  --blue: light-dark(#257de0, #338ced);
+  --button: #1b64be;
+  --link: light-dark(#1b64be, #6aabf1);
+  --red: #dc3c3d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, sans-serif;
 }
 
 main {
   max-width: 640px;
-  margin: 48px auto;
-  padding: 0 16px;
+  margin: 0 auto;
+  padding: 40px 16px;
+}
+
+h1,
+h2,
+h3,
+figure {
+  margin: 0;
+}
+
+h1 {
+  font-size: 2rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+a {
+  color: var(--link);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+header p,
+.hint,
+.small,
+.artist {
+  color: var(--ink-soft);
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+.listen {
+  display: block;
+  width: 168px;
+  height: 168px;
+  margin: 32px auto 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--button);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.listening {
+  cursor: default;
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    box-shadow: 0 0 0 16px color-mix(in srgb, var(--button) 25%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listening {
+    animation: none;
+  }
+}
+
+.hint {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.samples button {
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  border: 1px solid var(--axis);
+  border-radius: 8px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.samples button:hover,
+.samples button[aria-pressed='true'] {
+  border-color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+
+.samples :is(strong, span, em) {
+  display: block;
+}
+
+.samples :is(span, em) {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.card {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.card p {
+  margin: 4px 0;
+}
+
+.problem {
+  border-color: var(--red);
+}
+
+.old {
+  opacity: 0.5;
+}
+
+.noise input,
+audio {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.noise input {
+  accent-color: var(--blue);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.legend li::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.legend .other::before {
+  background: var(--ink-soft);
+}
+
+.plot svg {
+  display: block;
+  width: 100%;
+}
+
+.plot text {
+  fill: var(--ink-soft);
+  font-size: 12px;
+}
+
+.grid {
+  stroke: var(--line);
+}
+
+.axis {
+  stroke: var(--axis);
+}
+
+circle.agree {
+  fill: var(--blue);
+}
+
+circle.other {
+  fill: var(--ink-soft);
+}
+
+circle.near {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.library {
+  margin: 32px 0;
+}
+
+.library summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.library input {
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--axis);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.library ul {
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+}
+
+.library span {
+  color: var(--ink-soft);
+}
+
+.add-song {
+  display: grid;
+  gap: 16px;
+}
+
+.add-song label {
+  font-weight: 600;
+}
+
+.add-song input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--axis);
+  border-radius: 8px;
+  background: var(--page);
+  font-weight: 400;
+}
+
+.add-song small {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.add-song button {
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--button);
+  color: #fff;
+  font-weight: 600;
+}
+
+.add-song button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
