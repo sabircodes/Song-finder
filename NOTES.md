@@ -33,6 +33,12 @@
 - **Fix:** added `SILENCE_DB = -90` in `engine/peaks.py`, so a peak must also be louder than a fixed level. Silence now gives 0 peaks and "no match" in about 0.1 seconds. Only 6 of 1,022 songs lose a few peaks, so the stored songs were not reloaded.
 - **Lesson:** test strange inputs, such as silence, and not just normal ones.
 
+### Queue: a crashed job was not picked up again
+
+- **What broke:** I killed the worker while it saved a song and started it again. Nothing was half-saved, but the retry had still not happened after more than 6 minutes.
+- **Why:** the queue only looks for unfinished jobs between two waits for new work, and an idle worker waits up to 405 seconds.
+- **Fix:** start the worker with `--worker-ttl 45 --maintenance-interval 30`, so it checks every 30 seconds. The retry then came 93 seconds after the restart. Most of that is the time the queue waits before it decides that a worker is really gone.
+
 ## Measurements
 
 ### Day 2: peaks per second
@@ -140,5 +146,23 @@ Random 5-second WAV clips sent to the running API, 1,000 songs stored, on my lap
 
 - The same clip as WAV, WebM, M4A, MP3 and OGG gave the same song and position.
 - The position can be wrong when a song repeats itself. In run 2, 2 of 100 clips named the right song but a different place in it (up to 18.8 seconds off).
+
+### Queue: killing the worker in the middle of saving
+
+`python -m tests.crash`, one song that was not stored before:
+
+| Moment | Fingerprints stored |
+|---|---|
+| After killing the worker | 0 |
+| After the automatic retry | 3,530, exactly the expected number |
+
+### Accuracy after the silence fix
+
+Ran `tests/accuracy.py` again with `SILENCE_DB` in place. Every percentage is the same as on day 7.
+
+### Limits
+
+- The 11th clip in a minute gets a 429. Sending a made-up address in `X-Forwarded-For` does not get around it.
+- With Redis stopped, finding a song still works, but took 8 seconds instead of about 0.1.
 
 ## Ideas
