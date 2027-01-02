@@ -40,7 +40,7 @@ Measured on a laptop with 1,000 songs (11.8 million fingerprints): 7 full songs 
 - 200 random 5-second clips from stored songs at each level. Of 1,200 clips from 50 songs that are not stored, 4 were wrongly named (0.3%).
 - Database lookup and voting: 55.6 ms in the middle, 98.2 ms at the 95th percentile. The whole request takes about 0.16 seconds.
 
-**What this does not show:** the clips were cut from the same files that are stored. The noise and the phone-in-a-room effect (less bass and a strong echo) are made by the computer. Recordings made with a phone in a real room have not been measured yet and will be harder.
+**What this does not show:** the clips were cut from the same files that are stored. The noise and the phone-in-a-room effect (less bass and a strong echo) are made by the computer. Real recordings are harder: in first tries, songs played on a speaker were often not recognized. This has not been measured properly yet.
 
 ## Run it
 
