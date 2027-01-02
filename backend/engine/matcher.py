@@ -1,5 +1,5 @@
 from collections import Counter,defaultdict
-MIN_VOTES = 7  # with fewer votes than this, say "no match"
+MIN_VOTES = 15  # with fewer votes than this, say "no match"
 
 
 def build_index(songs):

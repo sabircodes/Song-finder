@@ -1,4 +1,4 @@
-FAN_OUT = 5   # how many later peaks each peak is paired with
+FAN_OUT = 10  # how many later peaks each peak is paired with
 MIN_GAP = 1   # skip peaks that happen at the same moment
 MAX_GAP = 63  # stop looking after about 2.9 seconds; also the biggest number 6 bits can hold
 
