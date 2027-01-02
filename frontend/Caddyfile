@@ -1,0 +1,24 @@
+# Serves the page and passes /api/... on to the API.
+# With a real domain in SITE_ADDRESS, Caddy also gets an HTTPS certificate by itself.
+{$SITE_ADDRESS::80} {
+	encode gzip
+
+	handle_path /api/* {
+		# Stop uploads that are too big before they reach the API
+		@song path /songs
+		request_body @song {
+			max_size 51MB
+		}
+		@other not path /songs
+		request_body @other {
+			max_size 6MB
+		}
+		# Caddy tells the API the visitor's real address, and ignores one sent by the visitor
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv
+		file_server
+	}
+}
